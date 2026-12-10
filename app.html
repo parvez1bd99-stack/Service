@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>আমার টুলস</title>
+<style>
+  :root { --bg:#f4f6f9; --card:#fff; --text:#1d2433; --accent:#2563eb; --line:#dfe4ec; --muted:#64748b; --danger:#dc2626; }
+  * { box-sizing:border-box; }
+  body { margin:0; font-family:"Noto Sans Bengali","Kalpurush",sans-serif; background:var(--bg); color:var(--text); padding:16px; min-height:100vh; }
+  h1 { font-size:1.35rem; margin:0 0 4px; }
+  .hidden { display:none !important; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:14px; margin-bottom:12px; }
+  .center { max-width:360px; margin:50px auto; }
+  input { width:100%; padding:10px 12px; border:1px solid var(--line); border-radius:10px; font-size:1rem; margin-bottom:10px; }
+  button { background:var(--accent); color:#fff; border:none; border-radius:10px; padding:10px 14px; font-size:.95rem; cursor:pointer; }
+  button.sec { background:#64748b; }
+  .row { display:flex; justify-content:space-between; align-items:center; gap:10px; margin-bottom:14px; }
+  .tool { display:flex; justify-content:space-between; align-items:center; gap:10px; }
+  .muted { color:var(--muted); font-size:.85rem; }
+  .msg { color:var(--danger); font-size:.9rem; min-height:1.2em; }
+</style>
+</head>
+<body>
+
+<div id="loginView" class="card center hidden">
+  <h2>লগইন</h2>
+  <input id="email" type="email" placeholder="ইমেইল" autocomplete="username">
+  <input id="pass" type="password" placeholder="পাসওয়ার্ড" autocomplete="current-password">
+  <button id="loginBtn" style="width:100%">খুলুন</button>
+  <p class="msg" id="loginMsg"></p>
+</div>
+
+<div id="dashView" class="hidden">
+  <div class="row">
+    <div>
+      <h1 id="who"></h1>
+      <div class="muted" id="exp"></div>
+    </div>
+    <button class="sec" id="logoutBtn">লগ আউট</button>
+  </div>
+  <div id="toolList"></div>
+  <p class="msg" id="toolMsg"></p>
+</div>
+
+<script type="module">
+import { firebaseConfig } from "./js/firebase-config.js";
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
+import { getAuth, signInWithEmailAndPassword, signOut, onAuthStateChanged }
+  from "https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js";
+import { getFirestore, doc, getDoc } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
+
+const app = initializeApp(firebaseConfig);
+const auth = getAuth(app);
+const db = getFirestore(app);
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;" }[c]));
+
+function show(v) {
+  $("loginView").classList.toggle("hidden", v !== "login");
+  $("dashView").classList.toggle("hidden", v !== "dash");
+}
+
+async function lockWith(message) {
+  await signOut(auth);
+  $("loginMsg").textContent = message;
+  show("login");
+}
+
+onAuthStateChanged(auth, async user => {
+  if (!user) return show("login");
+
+  try {
+    const snap = await getDoc(doc(db, "users", user.uid));
+    if (!snap.exists()) return lockWith("এই অ্যাকাউন্টের অনুমতি নেই।");
+
+    const u = snap.data();
+    if (u.active === false) return lockWith("এই অ্যাকাউন্ট স্থগিত আছে। যোগাযোগ করুন।");
+    if (u.expiresOn.toDate() < new Date()) return lockWith("মেয়াদ শেষ হয়েছে। যোগাযোগ করুন।");
+
+    show("dash");
+    $("who").textContent = "স্বাগতম, " + u.username;
+    $("exp").textContent = "মেয়াদ: " + u.expiresOn.toDate().toLocaleDateString("bn-BD");
+    await renderTools(u.tools || []);
+  } catch (e) {
+    lockWith("তথ্য আনতে সমস্যা হয়েছে। আবার চেষ্টা করুন।");
+  }
+});
+
+$("loginBtn").onclick = async () => {
+  $("loginMsg").textContent = "";
+  try { await signInWithEmailAndPassword(auth, $("email").value.trim(), $("pass").value); }
+  catch (e) { $("loginMsg").textContent = "ইমেইল বা পাসওয়ার্ড ভুল।"; }
+};
+$("logoutBtn").onclick = () => signOut(auth);
+
+async function renderTools(toolIds) {
+  const list = $("toolList");
+  list.innerHTML = "";
+  if (!toolIds.length) { list.innerHTML = '<p class="muted">আপনার জন্য এখনো কোনো টুল দেওয়া হয়নি।</p>'; return; }
+
+  for (const id of toolIds) {
+    const s = await getDoc(doc(db, "tools", id)).catch(() => null);
+    if (!s || !s.exists() || s.data().active === false) continue;
+    const t = s.data();
+    const card = document.createElement("div");
+    card.className = "card tool";
+    card.innerHTML = `<div><b>${esc(t.title)}</b><div class="muted">${esc(t.desc)}</div></div><button>খুলুন</button>`;
+    card.querySelector("button").onclick = () => openTool(id);
+    list.appendChild(card);
+  }
+  if (!list.children.length) list.innerHTML = '<p class="muted">কোনো টুল এখন চালু নেই।</p>';
+}
+
+async function openTool(id) {
+  $("toolMsg").textContent = "";
+  // popup blocker এড়াতে আগেই নতুন ট্যাব খোলা হচ্ছে
+  const w = window.open("about:blank", "_blank");
+  try {
+    const s = await getDoc(doc(db, "tools", id)); // Firestore নিয়ম অনুমতি যাচাই করে
+    const t = s.data();
+    if (t.url) {
+      w.location.href = t.url;
+    } else {
+      const url = URL.createObjectURL(new Blob([t.html], { type: "text/html;charset=utf-8" }));
+      w.location.href = url;
+    }
+  } catch (e) {
+    if (w) w.close();
+    $("toolMsg").textContent = "এই টুল খোলার অনুমতি নেই।";
+  }
+}
+</script>
+<style>
+  .pw-wrap { position:relative; display:block; width:100%; }
+  .pw-wrap input { padding-right:44px !important; }
+  .pw-eye { position:absolute; right:6px; top:50%; transform:translateY(-50%); background:none; border:none; color:#64748b; font-size:1.1rem; padding:4px 6px; margin:0; width:auto; cursor:pointer; }
+</style>
+<script>
+  document.querySelectorAll('input[type="password"]').forEach(function (inp) {
+    var wrap = document.createElement('span');
+    wrap.className = 'pw-wrap';
+    inp.parentNode.insertBefore(wrap, inp);
+    wrap.appendChild(inp);
+
+    var btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'pw-eye';
+    btn.textContent = '👁';
+    btn.setAttribute('aria-label', 'পাসওয়ার্ড দেখুন বা লুকান');
+    btn.onclick = function () {
+      var showNow = inp.type === 'password';
+      inp.type = showNow ? 'text' : 'password';
+      btn.textContent = showNow ? '🙈' : '👁';
+    };
+    wrap.appendChild(btn);
+  });
+</script>
+</body>
+</html>

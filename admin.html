@@ -1,0 +1,508 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>মালিক ড্যাশবোর্ড</title>
+<style>
+  :root { --bg:#f1f4f9; --card:#ffffff; --text:#1b2333; --muted:#6b7689; --line:#e3e8f0; --accent:#2563eb; --accent-soft:#e8efff; --ok:#16a34a; --ok-soft:#dcfce7; --warn:#dc2626; --warn-soft:#fee2e2; --gray-soft:#eceff4; }
+  * { box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+  html, body { margin:0; }
+  body { font-family:"Noto Sans Bengali","Kalpurush",sans-serif; background:var(--bg); color:var(--text); font-size:15px; padding-bottom:calc(78px + env(safe-area-inset-bottom)); }
+  .hidden { display:none !important; }
+
+  .top { position:sticky; top:0; z-index:10; background:var(--accent); color:#fff; padding:calc(14px + env(safe-area-inset-top)) 16px 14px; display:flex; justify-content:space-between; align-items:center; gap:10px; }
+  .top h1 { font-size:1.15rem; margin:0; }
+  .top p { margin:2px 0 0; font-size:.78rem; opacity:.85; }
+
+  main { padding:14px; }
+  .view h2 { font-size:1.02rem; margin:4px 0 10px; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:16px; padding:14px; margin-bottom:12px; box-shadow:0 1px 2px rgba(0,0,0,.04); }
+
+  button { font-family:inherit; border:none; border-radius:12px; padding:10px 14px; font-size:.92rem; cursor:pointer; background:var(--accent); color:#fff; }
+  button:active { transform:scale(.98); }
+  button:disabled { opacity:.55; }
+  button.ghost { background:rgba(255,255,255,.18); color:#fff; padding:8px 12px; font-size:.85rem; }
+  button.soft { background:var(--accent-soft); color:var(--accent); }
+  button.green { background:var(--ok-soft); color:#166534; }
+  button.gray { background:var(--gray-soft); color:#374151; }
+  button.danger { background:var(--warn-soft); color:var(--warn); }
+  button.primary { width:100%; padding:13px; font-size:1rem; }
+
+  input[type=text], input[type=email], input[type=password], input[type=date], input[type=url], input[type=file], input[type=search] {
+    width:100%; padding:12px 13px; border:1px solid var(--line); border-radius:12px; font-size:16px; font-family:inherit; background:#fff; margin-bottom:10px; color:var(--text);
+  }
+  input:focus { outline:2px solid var(--accent); outline-offset:0; border-color:transparent; }
+  label { display:block; font-size:.86rem; color:var(--muted); margin-bottom:10px; }
+  label input { margin-top:6px; }
+  .check { display:flex; align-items:center; gap:8px; color:var(--text); font-size:.95rem; margin:4px 0 12px; }
+  .check input { width:20px; height:20px; margin:0; accent-color:var(--accent); }
+  .seg { display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-bottom:10px; }
+  .seg label { margin:0; position:relative; }
+  .seg input { position:absolute; opacity:0; pointer-events:none; }
+  .seg span { display:block; text-align:center; padding:11px 8px; border:1px solid var(--line); border-radius:12px; font-size:.9rem; color:var(--text); background:#fff; }
+  .seg input:checked + span { border-color:var(--accent); background:var(--accent-soft); color:var(--accent); font-weight:600; }
+  .msg { color:var(--warn); font-size:.88rem; min-height:1.2em; margin:4px 0 8px; }
+
+  .login { max-width:380px; margin:60px auto; padding:0 14px; }
+  .login .card { padding:22px; }
+
+  .stats { display:grid; grid-template-columns:repeat(3,1fr); gap:10px; margin-bottom:12px; }
+  .stat { background:var(--card); border:1px solid var(--line); border-radius:14px; padding:12px 8px; text-align:center; }
+  .stat b { display:block; font-size:1.35rem; }
+  .stat span { font-size:.78rem; color:var(--muted); }
+
+  .search { margin-bottom:12px; }
+
+  .cust { background:var(--card); border:1px solid var(--line); border-radius:16px; padding:14px; margin-bottom:10px; }
+  .cust-top { display:flex; justify-content:space-between; align-items:flex-start; gap:10px; }
+  .cust-name { font-weight:700; font-size:1rem; word-break:break-word; }
+  .cust-mail { color:var(--muted); font-size:.82rem; word-break:break-all; margin-top:2px; }
+  .meta { font-size:.82rem; color:var(--muted); margin:10px 0 8px; }
+  .chips { display:flex; flex-wrap:wrap; gap:6px; margin-bottom:12px; }
+  .chip { background:var(--accent-soft); color:var(--accent); border-radius:20px; padding:4px 10px; font-size:.78rem; }
+  .chip.none { background:var(--gray-soft); color:var(--muted); }
+  .acts { display:grid; grid-template-columns:1fr 1fr; gap:8px; }
+  .acts button { padding:10px 6px; font-size:.86rem; }
+  .acts .wide { grid-column:1 / -1; }
+
+  .badge { padding:4px 10px; border-radius:20px; font-size:.76rem; white-space:nowrap; font-weight:600; }
+  .b-ok { background:var(--ok-soft); color:#166534; }
+  .b-off { background:var(--gray-soft); color:#374151; }
+  .b-exp { background:var(--warn-soft); color:var(--warn); }
+
+  .empty { text-align:center; color:var(--muted); padding:30px 10px; font-size:.92rem; }
+  .sub { font-size:.86rem; color:var(--muted); margin:6px 0 8px; }
+  .chips-check { display:flex; flex-direction:column; gap:4px; margin-bottom:12px; }
+  .chips-check label.check { margin:0; padding:8px 10px; border:1px solid var(--line); border-radius:12px; }
+
+  .sec-head { display:flex; justify-content:space-between; align-items:center; margin-bottom:10px; gap:8px; }
+  .sec-head h2 { margin:0; }
+  .sec-head button.ghost { background:var(--gray-soft); color:var(--text); }
+  .sec-h { margin:16px 0 10px; }
+
+  .tool { background:var(--card); border:1px solid var(--line); border-radius:16px; padding:14px; margin-bottom:10px; }
+  .tool-top { display:flex; justify-content:space-between; align-items:flex-start; gap:8px; }
+  .tool-top b { font-size:.98rem; }
+  .tool-desc { color:var(--muted); font-size:.84rem; margin:6px 0 10px; }
+  .tool-acts { display:grid; grid-template-columns:1fr 1fr; gap:8px; }
+  .tool-acts .wide { grid-column:1 / -1; }
+
+  .bottom { position:fixed; left:0; right:0; bottom:0; background:#fff; border-top:1px solid var(--line); display:grid; grid-template-columns:repeat(3,1fr); padding:6px 6px calc(6px + env(safe-area-inset-bottom)); z-index:20; }
+  .bottom button { background:none; color:var(--muted); display:flex; flex-direction:column; align-items:center; gap:2px; padding:8px 4px; font-size:.78rem; border-radius:12px; }
+  .bottom button .ic { font-size:1.25rem; line-height:1; }
+  .bottom button.on { color:var(--accent); background:var(--accent-soft); font-weight:600; }
+
+  @media (min-width: 700px) {
+    main { max-width:720px; margin:0 auto; }
+    .bottom { max-width:720px; left:50%; right:auto; transform:translateX(-50%); border-radius:16px 16px 0 0; }
+  }
+</style>
+</head>
+<body>
+
+<div id="loginView" class="login hidden">
+  <div class="card">
+    <h2 style="margin:0 0 4px">মালিক লগইন</h2>
+    <p class="sub">আপনার ইমেইল ও পাসওয়ার্ড দিন</p>
+    <input id="lEmail" type="email" placeholder="মালিকের ইমেইল" autocomplete="username">
+    <input id="lPass" type="password" placeholder="পাসওয়ার্ড" autocomplete="current-password">
+    <button id="lBtn" class="primary">লগইন</button>
+    <p class="msg" id="lMsg"></p>
+  </div>
+</div>
+
+<div id="app" class="hidden">
+  <header class="top">
+    <div>
+      <h1>মালিক ড্যাশবোর্ড</h1>
+      <p id="today"></p>
+    </div>
+    <button class="ghost" id="logoutBtn">লগ আউট</button>
+  </header>
+
+  <main>
+    <section id="v-customers" class="view">
+      <div class="stats">
+        <div class="stat"><b id="sTotal">0</b><span>মোট</span></div>
+        <div class="stat"><b id="sActive">0</b><span>সক্রিয়</span></div>
+        <div class="stat"><b id="sExp">0</b><span>মেয়াদ শেষ</span></div>
+      </div>
+      <input type="search" id="search" class="search" placeholder="নাম বা ইমেইল খুঁজুন">
+      <div id="custList"></div>
+    </section>
+
+    <section id="v-form" class="view hidden">
+      <div class="sec-head">
+        <h2 id="formTitle">নতুন কাস্টমার</h2>
+        <button class="ghost" id="formBack">ফিরে যান</button>
+      </div>
+      <div class="card">
+        <label>নাম<input type="text" id="fName"></label>
+        <label>ইমেইল (লগইন আইডি)<input type="email" id="fEmail"></label>
+        <label id="pwWrap">পাসওয়ার্ড (কমপক্ষে ৬ অক্ষর)<input type="text" id="fPass"></label>
+        <label>মেয়াদ শেষ<input type="date" id="fExpiry"></label>
+        <label class="check"><input type="checkbox" id="fActive" checked> সক্রিয় থাকবে</label>
+        <p class="sub">টুল অনুমতি</p>
+        <div class="chips-check" id="fTools"></div>
+        <p class="msg" id="fMsg"></p>
+        <button class="primary" id="fSave">সেভ করুন</button>
+      </div>
+    </section>
+
+    <section id="v-tools" class="view hidden">
+      <div class="card">
+        <h2 style="margin-top:0">নতুন টুল যোগ করুন</h2>
+        <input type="text" id="tTitle" placeholder="টুলের নাম">
+        <input type="text" id="tDesc" placeholder="সংক্ষিপ্ত বিবরণ">
+        <div class="seg">
+          <label><input type="radio" name="tType" value="file" checked><span>ফাইল (৯০০ KB পর্যন্ত)</span></label>
+          <label><input type="radio" name="tType" value="link"><span>বাইরের লিংক</span></label>
+        </div>
+        <input type="file" id="tFile" accept=".html">
+        <input type="url" id="tUrl" placeholder="https://..." class="hidden">
+        <button class="primary" id="tAdd">টুল যোগ করুন</button>
+      </div>
+
+      <div class="sec-head sec-h">
+        <h2>টুল তালিকা</h2>
+        <button class="soft" id="backupBtn">সব ব্যাকআপ</button>
+      </div>
+      <div id="toolList"></div>
+    </section>
+  </main>
+
+  <nav class="bottom">
+    <button data-go="customers" class="on"><span class="ic">👥</span>কাস্টমার</button>
+    <button data-go="form"><span class="ic">➕</span>নতুন কাস্টমার</button>
+    <button data-go="tools"><span class="ic">🧩</span>টুল</button>
+  </nav>
+</div>
+
+<script type="module">
+import { firebaseConfig } from "./js/firebase-config.js";
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
+import { getAuth, signInWithEmailAndPassword, signOut, onAuthStateChanged, createUserWithEmailAndPassword, sendPasswordResetEmail }
+  from "https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js";
+import { getFirestore, doc, getDoc, getDocs, collection, setDoc, updateDoc, deleteDoc, Timestamp }
+  from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
+
+const app = initializeApp(firebaseConfig);
+const auth = getAuth(app);
+const db = getFirestore(app);
+const secondary = initializeApp(firebaseConfig, "secondary");
+const secAuth = getAuth(secondary);
+
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;" }[c]));
+const fmt = d => d.toLocaleDateString("bn-BD");
+const toInputDate = d => d.getFullYear() + "-" + String(d.getMonth()+1).padStart(2,"0") + "-" + String(d.getDate()).padStart(2,"0");
+const safeFileName = s => (String(s || "tool").replace(/[\\/:*?"<>|]/g, "").trim() || "tool");
+const friendly = e => e.code === "auth/email-already-in-use" ? "এই ইমেইলে আগে থেকে অ্যাকাউন্ট আছে।"
+  : e.code === "auth/weak-password" ? "পাসওয়ার্ড কমপক্ষে ৬ অক্ষর হতে হবে।"
+  : e.code === "auth/invalid-email" ? "ইমেইল সঠিক নয়।" : (e.message || "সমস্যা হয়েছে।");
+
+function saveBlob(blob, name) {
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = name;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+}
+
+let customers = [], tools = [], editingUid = null;
+
+$("today").textContent = new Date().toLocaleDateString("bn-BD", { weekday:"long", day:"numeric", month:"long", year:"numeric" });
+
+// ---------- ভিউ ও নেভিগেশন ----------
+function showApp(on) {
+  $("loginView").classList.toggle("hidden", on);
+  $("app").classList.toggle("hidden", !on);
+}
+
+function setView(name) {
+  document.querySelectorAll(".view").forEach(v => v.classList.toggle("hidden", v.id !== "v-" + name));
+  document.querySelectorAll(".bottom button").forEach(b => b.classList.toggle("on", b.dataset.go === name));
+  window.scrollTo({ top: 0 });
+}
+
+document.querySelectorAll(".bottom button").forEach(b => b.addEventListener("click", () => {
+  if (b.dataset.go === "form") openForm(null);
+  else setView(b.dataset.go);
+}));
+$("formBack").onclick = () => setView("customers");
+
+// ---------- লগইন ----------
+async function isOwner(user) {
+  try {
+    const s = await getDoc(doc(db, "config", "admin"));
+    return s.exists() && s.data().uid === user.uid;
+  } catch (e) { return false; }
+}
+
+onAuthStateChanged(auth, async user => {
+  if (!user) { showApp(false); return; }
+  if (!(await isOwner(user))) {
+    await signOut(auth);
+    $("lMsg").textContent = "এই অ্যাকাউন্টে মালিকের অনুমতি নেই।";
+    showApp(false);
+    return;
+  }
+  showApp(true);
+  setView("customers");
+  await loadAll();
+});
+
+$("lBtn").onclick = async () => {
+  $("lMsg").textContent = "";
+  try { await signInWithEmailAndPassword(auth, $("lEmail").value.trim(), $("lPass").value); }
+  catch (e) { $("lMsg").textContent = "ইমেইল বা পাসওয়ার্ড ভুল।"; }
+};
+$("lPass").addEventListener("keydown", e => { if (e.key === "Enter") $("lBtn").click(); });
+$("logoutBtn").onclick = () => signOut(auth);
+
+// ---------- তথ্য লোড (টুলের HTML কোড এখানে আনা হয় না) ----------
+async function loadAll() {
+  const [uSnap, tSnap] = await Promise.all([getDocs(collection(db, "users")), getDocs(collection(db, "tools"))]);
+  customers = uSnap.docs.map(d => ({ id: d.id, ...d.data() }));
+  tools = tSnap.docs.map(d => {
+    const { html, ...rest } = d.data();
+    return { id: d.id, hasFile: !!html, ...rest };
+  });
+  renderStats();
+  renderCustomers();
+  renderTools();
+}
+
+function statusOf(c) {
+  if (c.active === false) return ["স্থগিত", "b-off"];
+  if (c.expiresOn && c.expiresOn.toDate() < new Date()) return ["মেয়াদ শেষ", "b-exp"];
+  return ["সক্রিয়", "b-ok"];
+}
+
+function renderStats() {
+  $("sTotal").textContent = customers.length;
+  $("sActive").textContent = customers.filter(c => statusOf(c)[0] === "সক্রিয়").length;
+  $("sExp").textContent = customers.filter(c => statusOf(c)[0] === "মেয়াদ শেষ").length;
+}
+
+// ---------- কাস্টমার তালিকা ----------
+$("search").addEventListener("input", renderCustomers);
+
+function renderCustomers() {
+  const q = $("search").value.trim().toLowerCase();
+  const list = $("custList");
+  list.innerHTML = "";
+  const rows = customers
+    .filter(c => !q || (c.username || "").toLowerCase().includes(q) || (c.email || "").toLowerCase().includes(q))
+    .sort((a, b) => (a.username || "").localeCompare(b.username || "", "bn"));
+
+  if (!customers.length) { list.innerHTML = '<div class="empty">এখনো কোনো কাস্টমার নেই।<br>"নতুন কাস্টমার" ট্যাব থেকে যোগ করুন।</div>'; return; }
+  if (!rows.length) { list.innerHTML = '<div class="empty">এই নামে কাউকে পাওয়া যায়নি।</div>'; return; }
+
+  rows.forEach(c => {
+    const [label, cls] = statusOf(c);
+    const toolChips = (c.tools || []).length
+      ? (c.tools || []).map(id => `<span class="chip">${esc(tools.find(t => t.id === id)?.title || id)}</span>`).join("")
+      : '<span class="chip none">কোনো টুল নেই</span>';
+
+    const card = document.createElement("div");
+    card.className = "cust";
+    card.innerHTML = `
+      <div class="cust-top">
+        <div style="min-width:0">
+          <div class="cust-name">${esc(c.username)}</div>
+          <div class="cust-mail">${esc(c.email)}</div>
+        </div>
+        <span class="badge ${cls}">${label}</span>
+      </div>
+      <div class="meta">মেয়াদ: ${c.expiresOn ? fmt(c.expiresOn.toDate()) : "—"}</div>
+      <div class="chips">${toolChips}</div>
+      <div class="acts">
+        <button class="soft" data-act="edit">এডিট</button>
+        <button class="green" data-act="link">লগইন লিংক</button>
+        <button class="gray" data-act="reset">পাসওয়ার্ড রিসেট</button>
+        <button class="danger" data-act="del">ডিলিট</button>
+      </div>`;
+
+    card.querySelector('[data-act="edit"]').onclick = () => openForm(c.id);
+
+    card.querySelector('[data-act="link"]').onclick = async () => {
+      const link = new URL("index.html", location.href).href;
+      try { await navigator.clipboard.writeText(link); alert("লিংক কপি হয়েছে:\n" + link); }
+      catch (e) { alert("লিংক:\n" + link); }
+    };
+
+    card.querySelector('[data-act="reset"]').onclick = async () => {
+      if (!confirm(c.email + " ঠিকানায় পাসওয়ার্ড রিসেট ইমেইল পাঠাবেন?")) return;
+      try { await sendPasswordResetEmail(auth, c.email); alert("রিসেট ইমেইল পাঠানো হয়েছে।"); }
+      catch (e) { alert(friendly(e)); }
+    };
+
+    card.querySelector('[data-act="del"]').onclick = async () => {
+      if (!confirm(c.username + " কে মুছে ফেলতে চান? তার আর কোনো টুল খোলা যাবে না।")) return;
+      await deleteDoc(doc(db, "users", c.id));
+      await loadAll();
+    };
+
+    list.appendChild(card);
+  });
+}
+
+// ---------- কাস্টমার ফর্ম ----------
+function openForm(uid) {
+  editingUid = uid;
+  const c = uid ? customers.find(x => x.id === uid) : null;
+  $("formTitle").textContent = c ? "কাস্টমার এডিট" : "নতুন কাস্টমার";
+  $("fName").value = c?.username || "";
+  $("fEmail").value = c?.email || "";
+  $("fEmail").disabled = !!c;
+  $("pwWrap").classList.toggle("hidden", !!c);
+  $("fPass").value = "";
+  $("fExpiry").value = c?.expiresOn ? toInputDate(c.expiresOn.toDate()) : "";
+  $("fActive").checked = c ? c.active !== false : true;
+  $("fTools").innerHTML = tools.length
+    ? tools.map(t => `<label class="check"><input type="checkbox" value="${esc(t.id)}" ${c?.tools?.includes(t.id) ? "checked" : ""}> ${esc(t.title)}</label>`).join("")
+    : '<p class="sub">আগে "টুল" ট্যাবে টুল যোগ করুন।</p>';
+  $("fMsg").textContent = "";
+  $("fSave").disabled = false;
+  setView("form");
+}
+
+$("fSave").onclick = async () => {
+  const name = $("fName").value.trim(), email = $("fEmail").value.trim();
+  const pass = $("fPass").value, exp = $("fExpiry").value;
+  const selected = [...$("fTools").querySelectorAll("input:checked")].map(i => i.value);
+  const active = $("fActive").checked;
+
+  if (!name || !email || !exp) { $("fMsg").textContent = "নাম, ইমেইল ও মেয়াদ দিন।"; return; }
+  if (!editingUid && pass.length < 6) { $("fMsg").textContent = "পাসওয়ার্ড কমপক্ষে ৬ অক্ষর হতে হবে।"; return; }
+
+  $("fSave").disabled = true;
+  try {
+    const data = {
+      username: name,
+      email,
+      active,
+      expiresOn: Timestamp.fromDate(new Date(exp + "T23:59:59+06:00")),
+      tools: selected
+    };
+    if (editingUid) {
+      await updateDoc(doc(db, "users", editingUid), data);
+    } else {
+      const cred = await createUserWithEmailAndPassword(secAuth, email, pass);
+      await signOut(secAuth);
+      await setDoc(doc(db, "users", cred.user.uid), { ...data, createdAt: Timestamp.now() });
+    }
+    await loadAll();
+    setView("customers");
+  } catch (e) {
+    $("fMsg").textContent = friendly(e);
+  } finally {
+    $("fSave").disabled = false;
+  }
+};
+
+// ---------- টুল ----------
+function renderTools() {
+  const list = $("toolList");
+  list.innerHTML = "";
+  if (!tools.length) { list.innerHTML = '<div class="empty">এখনো কোনো টুল নেই।</div>'; return; }
+
+  tools.forEach(t => {
+    const isLink = !!t.url;
+    const card = document.createElement("div");
+    card.className = "tool";
+    card.innerHTML = `
+      <div class="tool-top">
+        <b>${esc(t.title)}</b>
+        <span class="badge ${isLink ? "b-off" : "b-ok"}">${isLink ? "লিংক" : "ফাইল"}</span>
+      </div>
+      <div class="tool-desc">${esc(t.desc) || "&nbsp;"}</div>
+      <div class="tool-acts">
+        <button class="soft wide" data-act="download">${isLink ? "লিংক খুলুন" : "ফাইল ডাউনলোড"}</button>
+        <button class="${t.active === false ? "green" : "gray"}" data-act="toggle">${t.active === false ? "চালু করুন" : "বন্ধ করুন"}</button>
+        <button class="danger" data-act="del">ডিলিট</button>
+      </div>`;
+
+    card.querySelector('[data-act="download"]').onclick = () => downloadTool(t);
+
+    card.querySelector('[data-act="toggle"]').onclick = async () => {
+      await updateDoc(doc(db, "tools", t.id), { active: t.active === false });
+      await loadAll();
+    };
+
+    card.querySelector('[data-act="del"]').onclick = async () => {
+      if (!confirm(t.title + " টুলটি মুছবেন? এটি আর ফিরে পাওয়া যাবে না।")) return;
+      await deleteDoc(doc(db, "tools", t.id));
+      await loadAll();
+    };
+
+    list.appendChild(card);
+  });
+}
+
+async function downloadTool(t) {
+  try {
+    if (t.url) { window.open(t.url, "_blank"); return; }
+    const s = await getDoc(doc(db, "tools", t.id));
+    const html = s.data().html;
+    if (!html) { alert("এই টুলের কোনো ফাইল পাওয়া যায়নি।"); return; }
+    saveBlob(new Blob([html], { type: "text/html;charset=utf-8" }), safeFileName(t.title) + ".html");
+  } catch (e) {
+    alert("ডাউনলোড করা যায়নি: " + (e.message || e));
+  }
+}
+
+$("backupBtn").onclick = async () => {
+  try {
+    const snap = await getDocs(collection(db, "tools"));
+    const data = snap.docs.map(d => {
+      const x = d.data();
+      return { id: d.id, title: x.title || "", desc: x.desc || "", url: x.url || null, active: x.active !== false, html: x.html || null };
+    });
+    saveBlob(new Blob([JSON.stringify(data, null, 2)], { type: "application/json;charset=utf-8" }), "tools-backup-" + toInputDate(new Date()) + ".json");
+  } catch (e) {
+    alert("ব্যাকআপ করা যায়নি: " + (e.message || e));
+  }
+};
+
+document.querySelectorAll('input[name="tType"]').forEach(r => r.addEventListener("change", () => {
+  const isLink = document.querySelector('input[name="tType"]:checked').value === "link";
+  $("tFile").classList.toggle("hidden", isLink);
+  $("tUrl").classList.toggle("hidden", !isLink);
+}));
+
+$("tAdd").onclick = async () => {
+  const title = $("tTitle").value.trim();
+  const desc = $("tDesc").value.trim();
+  const type = document.querySelector('input[name="tType"]:checked').value;
+  if (!title) { alert("টুলের নাম দিন।"); return; }
+
+  const id = "t" + Date.now();
+  const base = { title, desc, active: true, createdAt: Timestamp.now() };
+
+  try {
+    if (type === "link") {
+      const url = $("tUrl").value.trim();
+      if (!/^https:\/\//.test(url)) { alert("লিংক https:// দিয়ে শুরু হতে হবে।"); return; }
+      await setDoc(doc(db, "tools", id), { ...base, url, html: null });
+    } else {
+      const file = $("tFile").files[0];
+      if (!file) { alert("HTML ফাইল বেছে নিন।"); return; }
+      if (file.size > 900 * 1024) { alert("ফাইল ৯০০ KB-এর বেশি। এটি লিংক হিসেবে যোগ করুন।"); return; }
+      const html = await file.text();
+      await setDoc(doc(db, "tools", id), { ...base, html, url: null });
+    }
+    $("tTitle").value = ""; $("tDesc").value = ""; $("tFile").value = ""; $("tUrl").value = "";
+    await loadAll();
+    alert("টুল যোগ হয়েছে।");
+  } catch (e) {
+    alert("টুল যোগ করা যায়নি: " + (e.message || e));
+  }
+};
+</script>
+</body>
+</html>
